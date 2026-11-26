@@ -32,8 +32,8 @@ Earthy Electronics is a modern, full-stack e-commerce web application with a com
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/raoraza12/bismillah-electronics.git
-   cd bismillah-electronics
+   git clone https://github.com/raoraza12/Earthy-Electronics.git
+   cd Earthy-Electronics
    ```
 
 2. **Setup Backend:**

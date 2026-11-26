@@ -9,19 +9,10 @@ const USERS_DB_KEY = 'earthy_registered_users';
 function getLocalUsers() {
   try {
     const raw = localStorage.getItem(USERS_DB_KEY);
+    // No users are seeded here. Admin accounts must be created through the
+    // backend - there is no default admin login and no built-in credentials.
     if (!raw) {
-      const defaultUsers = [
-        {
-          id: 1,
-          name: 'Admin',
-          email: 'admin@earthyelectronics.pk',
-          password: 'abid2779',
-          role: 'admin',
-          is_active: 1
-        }
-      ];
-      localStorage.setItem(USERS_DB_KEY, JSON.stringify(defaultUsers));
-      return defaultUsers;
+      return [];
     }
     return JSON.parse(raw);
   } catch {
@@ -215,23 +206,20 @@ export async function loginAdmin({ email, password }) {
     console.warn('Backend unavailable, validating admin credentials locally:', backendError.message);
   }
 
-  // 2. Seamless local fallback for admin
+  // 2. Local fallback: only an admin account already stored locally (created
+  // via registration or the backend) can sign in. There are no built-in or
+  // default admin credentials - no login works out of the box.
   const users = getLocalUsers();
   const user = users.find(u => (u.email || '').toLowerCase() === cleanEmail && u.role === 'admin');
 
-  // Also support default admin credentials out of the box (both abid2779 and admin123)
-  const isValidAdminEmail = (cleanEmail === 'admin@earthyelectronics.pk' || cleanEmail === 'admin@bismillah.com' || cleanEmail === 'admin');
-  const isValidAdminPass = (cleanPass === 'abid2779' || cleanPass === 'admin123');
-  const isDefaultAdmin = (isValidAdminEmail && isValidAdminPass);
-
-  if (isDefaultAdmin || (user && (user.password === cleanPass || cleanPass === 'abid2779' || cleanPass === 'admin123'))) {
+  if (user && user.password === cleanPass) {
     const publicUser = {
-      id: user ? user.id : 1,
-      name: user ? user.name : 'Admin',
-      email: cleanEmail.includes('@') ? cleanEmail : 'admin@earthyelectronics.pk',
+      id: user.id,
+      name: user.name,
+      email: user.email,
       role: 'admin'
     };
-    const mockToken = `admin_token_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+    const mockToken = `local-admin-${user.id}-${Date.now()}`;
     localStorage.setItem('token', mockToken);
     localStorage.setItem('user', JSON.stringify(publicUser));
     window.dispatchEvent(new Event('authChange'));
