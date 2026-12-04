@@ -225,13 +225,19 @@ async function initDB() {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
 
-    // Seed default admin
+    // Seed default admin — password comes from ADMIN_PASSWORD env var only.
+    // No default password is ever hardcoded: without the env var, no admin
+    // account is created and the server logs a warning instead.
     const [adminRows] = await db.query('SELECT id FROM users WHERE email = ?', ['admin@earthyelectronics.pk']);
     if (adminRows.length === 0) {
-      const hash = await bcrypt.hash('admin123', 12);
-      await db.execute('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-        ['Admin', 'admin@earthyelectronics.pk', hash, 'admin']);
-      console.log('[DB] Default admin created: admin@earthyelectronics.pk / admin123');
+      if (!process.env.ADMIN_PASSWORD) {
+        console.warn('[DB] ADMIN_PASSWORD not set — skipping default admin seed. Set ADMIN_PASSWORD to create the admin account.');
+      } else {
+        const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
+        await db.execute('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+          ['Admin', 'admin@earthyelectronics.pk', hash, 'admin']);
+        console.log('[DB] Default admin created: admin@earthyelectronics.pk');
+      }
     }
 
     // Seed sample products
